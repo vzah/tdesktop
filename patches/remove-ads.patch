@@ -1,0 +1,42 @@
+Subject: Disable sponsored messages and video ads
+
+Neutralises both SponsoredMessages::canHaveFor() overloads so the client
+never requests or displays sponsored content.
+
+  canHaveFor(History*)     - gates SponsoredMessages::request() and
+                             injectState(), i.e. ads in channel/bot chats
+                             in both the legacy and the modern chat view.
+                             With this false the MTPmessages_GetSponsoredMessages
+                             request is never sent, _data stays empty, and
+                             fillTopBar() returns {} so no top bar appears.
+
+  canHaveFor(HistoryItem*) - gates requestForVideo(), i.e. ads inside the
+                             video player.
+
+Not covered here: sponsored peers in global search
+(api/api_peer_search.cpp) and the promoted chat pinned at the top of the
+dialogs list (data/components/promo_suggestions.cpp).
+
+diff --git a/Telegram/SourceFiles/data/components/sponsored_messages.cpp b/Telegram/SourceFiles/data/components/sponsored_messages.cpp
+index 04b421ef67..6c7588298d 100644
+--- a/Telegram/SourceFiles/data/components/sponsored_messages.cpp
++++ b/Telegram/SourceFiles/data/components/sponsored_messages.cpp
+@@ -302,17 +302,11 @@ HistoryItem *SponsoredMessages::injectItem(
+ }
+ 
+ bool SponsoredMessages::canHaveFor(not_null<History*> history) const {
+-	if (history->peer->isChannel()) {
+-		return true;
+-	} else if (const auto user = history->peer->asUser()) {
+-		return user->isBot();
+-	}
+ 	return false;
+ }
+ 
+ bool SponsoredMessages::canHaveFor(not_null<HistoryItem*> item) const {
+-	return item->history()->peer->isBroadcast()
+-		&& item->isRegular();
++	return false;
+ }
+ 
+ bool SponsoredMessages::isTopBarFor(not_null<History*> history) const {
